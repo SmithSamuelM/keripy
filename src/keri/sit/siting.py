@@ -878,26 +878,6 @@ class Siter:
         return full.said
 
 
-    def hasNode(self, saider):
-        """Checks for node at saider in .nodes
-
-        Abstract interface to .leaves storage of Nodage for each node indexed
-        by is said. Interface uses Matter instances for said and Nodage field
-        values that hide the underlying serialization used by the storage.
-
-        For in memory use compact .qb2 values.
-        For archival on disk use .qb64 values.
-
-        Returns::
-            result (bool): True if saider key in .nodes
-                           False otherwise
-
-        Parameters::
-            saider (Diger): instance encoding said of Nodage
-        """
-        return (saider.qb2 in self.nodes)
-
-
     def putNode(self, saider, nodage):
         """Puts node given by nodage into .nodes at said given by .saider
         Put is idempotent. If node already exists put does not overwrite it.
@@ -1020,26 +1000,6 @@ class Siter:
             return False
 
         return True
-
-
-    def hasLeaf(self, saider):
-        """Checks for leaf at saider in .leaves
-
-        Abstract interface to .leaves storage of Leafage for each leaf indexed
-        by is said. Interface uses Matter instances for said and Leafage field
-        values that hide the underlying serialization used by the storage.
-
-        For in memory use compact .qb2 values.
-        For archival on disk use .qb64 values.
-
-        Returns::
-            result (bool): True if saider key in .leaves
-                           False otherwise
-
-        Parameters::
-            saider (Diger): instance encoding said of Leafage
-        """
-        return (saider.qb2 in self.leaves)
 
 
     def putLeaf(self, saider, leafage):
@@ -1344,7 +1304,7 @@ class Siter:
         else:
             return None  # missing leaf to prove against
 
-        if self.hasLeaf(leaf.said):
+        if self.getLeaf(leaf.said):
             return None  # already inserted
 
         # start at root (values as matter primitives) raise error if ._insert fails
@@ -1536,7 +1496,7 @@ class Siter:
         else:
             return None  # missing leaf to prove against
 
-        if not self.hasLeaf(leaf.said) and not strict:
+        if not self.getLeaf(leaf.said) and not strict:
             return None  # already deleted
 
         # start at root (values as matter primitives)
@@ -1641,7 +1601,7 @@ class Siter:
 
             # can walk down child node, so recurse
             child = self._delete(leaf=leaf, node=child, parent=node)  # recursion updates child
-            if not self.hasNode(node.said):   # was removed as part of removing leaf
+            if not self.getNode(node.said):   # was removed as part of removing leaf
                 return child  # child is already updated parent so skip node update
             # remove, replace, and return updated node after deleted leaf in subtree
             return self.updateNode(node, child.said, side=side)

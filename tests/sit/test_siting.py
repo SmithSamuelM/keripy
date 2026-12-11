@@ -425,10 +425,9 @@ def test_siter_basic():
     assert saider.qb64 == 'ECD_U3STi9BvTJc5RSsBJubJtAFD-UTtS10biijM1hLE'
 
     # test node storage functions
-    assert not siter.hasNode(saider)
     assert not siter.getNode(saider)
     assert siter.putNode(saider, nodage)  # put node
-    assert siter.hasNode(saider)
+    assert siter.getNode(saider)
     assert siter.isNode(saider)
     result = siter.getNode(saider)  # round trip
     assert isinstance(result, Nodage)
@@ -445,7 +444,6 @@ def test_siter_basic():
 
     # remNode
     assert siter.remNode(saider)
-    assert not siter.hasNode(saider)
     assert not siter.getNode(saider)
     assert not siter.isNode(saider)
 
@@ -458,10 +456,9 @@ def test_siter_basic():
     saider = siter.sayNode(nodage)
     assert saider.qb64 == 'ELljrgeKAYxXg0YW3jR3lGRZ7sBSZU6JCq6VgvBO4rmF'
 
-    assert not siter.hasNode(saider)
     assert not siter.getNode(saider)
     siter.pinNode(saider, nodage)
-    assert siter.hasNode(saider)
+    assert siter.getNode(saider)
     assert siter.isNode(saider)
     result = siter.getNode(saider)
     assert isinstance(result, Nodage)
@@ -481,10 +478,9 @@ def test_siter_basic():
     assert saider.qb64 == 'EMOv2iXtQ43LBLXVs6xXrlH5ldjGCAHF-tMc0UqWA4sB'
 
     # test leaf storage functions
-    assert not siter.hasLeaf(saider)
     assert not siter.getLeaf(saider)
     assert siter.putLeaf(saider, leafage)  # put leaf
-    assert siter.hasLeaf(saider)
+    assert siter.getLeaf(saider)
     assert siter.isLeaf(saider)
     result = siter.getLeaf(saider)  # round trip
     assert isinstance(result, Leafage)
@@ -499,7 +495,6 @@ def test_siter_basic():
 
     # remLeaf
     assert siter.remLeaf(saider)
-    assert not siter.hasLeaf(saider)
     assert not siter.getLeaf(saider)
     assert not siter.isLeaf(saider)
 
@@ -511,10 +506,9 @@ def test_siter_basic():
     saider = siter.sayLeaf(leafage)
     assert saider.qb64 == 'ECHQjWDNTZw2V4pwnEOzNP_kxVW6LY2jr6t8huDu-mCY'
 
-    assert not siter.hasLeaf(saider)
     assert not siter.getLeaf(saider)
     siter.pinLeaf(saider, leafage)
-    assert siter.hasLeaf(saider)
+    assert siter.getLeaf(saider)
     assert siter.isLeaf(saider)
     result = siter.getLeaf(saider)
     assert isinstance(result, Leafage)
@@ -700,8 +694,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 1  # no new nodes just filled in leaf
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 == saider.qb64  # leaf said at left child
 
     siter.root = root # update root with new root
@@ -734,8 +728,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 1  # no new nodes just filled in leaf
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 == saider.qb64  # leaf said at right child
 
     siter.root = root # update root with new root
@@ -781,8 +775,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 2  # new forking node
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 != saider.qb64  # leaf said not at left child
 
     siter.root = root # update root with new root
@@ -835,8 +829,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 3  # new forking node
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 != saider.qb64  # leaf said not at right child
 
     siter.root = root # update root with new root
@@ -909,8 +903,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 1  # no new nodes just filled in leaf
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 == saider.qb64  # leaf said at right child
 
     siter.root = root # update root with new root
@@ -939,8 +933,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 1  # no new nodes just filled in leaf
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 == saider.qb64  # leaf said at left child
 
     siter.root = root # update root with new root
@@ -968,8 +962,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 2  # new forking node
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 != saider.qb64  # leaf said not at right child
 
     siter.root = root # update root with new root
@@ -1004,8 +998,8 @@ def test_insert_logic():
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
     assert len(siter.nodes) == 3  # new forking node
-    assert not siter.hasNode(siter.root.said)  # old root node was removed
-    assert siter.hasNode(root.said)  # new root node was inserted
+    assert not siter.getNode(siter.root.said)  # old root node was removed
+    assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 != saider.qb64  # leaf said not at left child
 
     siter.root = root # update root with new root
@@ -1448,12 +1442,12 @@ def test_delete():
     # insert and delete left leaf on empty root
     siter.root = siter._insert(leaf0, siter.root)
     siter.pinLeaf(leaf0.said, leaf0.part)
-    assert siter.hasNode(siter.root.said)
+    assert siter.getNode(siter.root.said)
     rootleft = siter.root
     assert rootleft.said.qb64 != emptyroot.said.qb64
 
     siter.root = siter._delete(leaf=leaf0, node=siter.root)
-    assert siter.hasNode(siter.root.said)
+    assert siter.getNode(siter.root.said)
     siter.remLeaf(leaf0.said)
     assert siter.root.said.qb64 == emptyroot.said.qb64
 
@@ -1464,13 +1458,13 @@ def test_delete():
     assert rootright.said.qb64 != emptyroot.said.qb64 != rootleft.said.qb64
 
     siter.root = siter._delete(leaf=leaf1, node=siter.root)
-    assert siter.hasNode(siter.root.said)
+    assert siter.getNode(siter.root.said)
     siter.remLeaf(leaf1.said)
     assert siter.root.said.qb64 == emptyroot.said.qb64
 
     # siter back to empty
     assert len(siter.nodes) == 1
-    assert siter.hasNode(siter.root.said)
+    assert siter.getNode(siter.root.said)
     assert siter.root.said.qb64 == emptyroot.said.qb64
 
     # ok add enough leaves so have nodes
