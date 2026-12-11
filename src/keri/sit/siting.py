@@ -336,7 +336,7 @@ class Siter:
             leftbit = (left >> (MaxSpan - span)) & 1
             rightbit = (right >> (MaxSpan - span)) & 1
             if leftbit != rightbit:  # shallowest fork found at span
-                swap = True if leftbit else False
+                swap = bool(leftbit)
                 break
 
         return (span, swap)

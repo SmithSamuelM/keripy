@@ -11,9 +11,12 @@ from keri import help
 from keri.kering import Vrsn_1_0, Kinds
 from keri.core import (SerderKERI, Siger, Schemer, Signer,
                        Salter, Decrypter, Encrypter, Cipher,
-                       Saider, Seqner, Diger, Prefixer,
+                       Saider, Seqner, Diger, Prefixer, Noncer,
+                       Structor, Nodage, Leafage,
                        Matter, Dater, Number, MtrDex, Tiers,
                        incept, rotate)
+
+from keri.sit import Partage
 
 from keri.db import (Suber, OnSuber, LMDBer, B64Suber, DupSuber,
                      IoDupSuber, B64IoDupSuber, OnIoDupSuber, B64OnIoDupSuber,
@@ -22,7 +25,7 @@ from keri.db import (Suber, OnSuber, LMDBer, B64Suber, DupSuber,
                      SerderIoSetSuber, SchemerSuber, CesrSuber, CesrOnSuber,
                      CatCesrSuberBase, CatCesrSuber, CatCesrIoSetSuber,
                      CesrDupSuber, CatCesrDupSuber, SignerSuber, CryptSignerSuber,
-                     openLMDB, onKey)
+                     StructSuber, openLMDB, onKey)
 
 from keri.app import Manager, openKS, Algos
 
@@ -511,6 +514,148 @@ def test_b64_suber():
         items = [items for items in  buber.getTopItemIter(keys=topkeys)]
         assert items == [(('b', '1'), ('alpha', 'beta')),
                          (('b', '2'), ('gamma',))]
+
+    assert not os.path.exists(db.path)
+    assert not db.opened
+    """Done Test"""
+
+
+def test_struct_suber():
+    """Test StructSuber LMDBer sub database class"""
+
+    assert Nodage in Structor.Clans
+    assert Leafage in Structor.Clans
+    code = MtrDex.Blake3_256
+
+    with openLMDB() as db:
+        assert isinstance(db, LMDBer)
+        assert db.name == "test"
+        assert db.opened
+
+        suberN = StructSuber(db=db, clan=Nodage, strict=True, subkey='nods.')
+        assert isinstance(suberN, StructSuber)
+        assert not suberN.sdb.flags()["dupsort"]
+        assert suber.clan == Nodage
+        assert suber.strict
+
+        suberL = StructSuber(db=db, clan=Nodage, strict=True, subkey='nods.')
+        assert isinstance(suber, StructSuber)
+        assert not suber.sdb.flags()["dupsort"]
+        assert suber.clan == Nodage
+        assert suber.strict
+
+        suber = StructSuber(db=db, subkey='bths.')
+        assert isinstance(suber, StructSuber)
+        assert not suber.sdb.flags()["dupsort"]
+        assert suber.clan is None
+        assert not suber.strict
+
+        tuid = '0AAKbe-QRrZVxTMgs7gVAfp1'
+        tuider = Noncer(nonce=tuid)
+        assert tuider.nonce == tuid
+
+        # Make leaves
+        spanner = Number(num=256)  # root
+        limber = Noncer(nonce = 'EKE_SPb9j35_FOnE649CPQfWNRYAq4JaklV-08uPpGP5')
+        leafage = Leafage(span=spanner, limb=limber)
+        saider = Noncer(nonce='EEg3acFSwntGOgT81WZPlcqup7ix1w9GTqDnVsXK3Mgr')
+        leaf0 = Partage(said=saider, part=leafage)
+
+        spanner = Number(num=256)  # root
+        limber = Noncer(nonce='EKKDHvefxLQO_OGhjDAxf22fJVDsvTOYZqzo5mBhskbR')
+        leafage = Leafage(span=spanner, limb=limber)
+        saider = Noncer(nonce='ELljrgeKAYxXg0YW3jR3lGRZ7sBSZU6JCq6VgvBO4rmF')
+        leaf1 = Partage(said=saider, part=leafage)
+
+        # Make Nodes
+        spanner = Number(num=1)
+        limber = Noncer(nonce='EEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
+        left = leaf0.said
+        right = leaf1.said
+        nodage = Nodage(span=spanner, limb=limber, left=left, right=right)
+        saider = Noncer(nonce='ECD_U3STi9BvTJc5RSsBJubJtAFD-UTtS10biijM1hLE')
+        node1 = Partage(said=saider, part=nodage)
+
+        spanner = Number(num=0)  # root
+        limber = Noncer(num=0, code=code)  # root
+        left = node1.said
+        right = Noncer(nonce="")  # empty child
+        nodage = Nodage(span=spanner, limb=limber, left=left, right=right)
+        saider = Noncer(nonce='ELljrgeKAYxXg0YW3jR3lGRZ7sBSZU6JCq6VgvBO4rmF')
+        node0 = Partage(said=saider, part=nodage)
+
+
+        #vals0 = ("alpha", "beta")
+        #vals1 = ("gamma", )
+
+        #keys0 = ("cat", "dog")
+        #assert buber.put(keys=keys0, val=vals0)
+        #actuals = buber.get(keys=keys0)
+        #assert actuals == vals0
+
+        #assert buber.rem(keys0)
+        #assert not buber.get(keys=keys0)
+
+        #assert buber.put(keys=keys0, val=vals0)
+        #actuals = buber.get(keys=keys0)
+        #assert actuals == vals0
+
+        #assert not buber.put(keys=keys0, val=vals1)
+
+        #assert buber.pin(keys=keys0, val=vals1)
+        #actuals = buber.get(keys=keys0)
+        #assert actuals == vals1
+
+        #assert buber.rem(keys0)
+        #assert not buber.get(keys=keys0)
+
+        ## test with vals as non Iterable or put but Iterable on get
+        #assert buber.put(keys=keys0, val="gamma")
+        #actuals = buber.get(keys=keys0)
+        #assert actuals == vals1
+
+        #assert buber.rem(keys0)
+
+        ## test val as already joined string
+        #with pytest.raises(ValueError):
+            #assert buber.put(keys=keys0, val="alpha.beta")
+
+        ## test bytes for val
+        #assert buber.put(keys=keys0, val=(b"alpha", b"beta"))
+        #actuals = buber.get(keys=keys0)
+        #assert actuals == vals0
+        #assert buber.rem(keys0)
+
+        ## test with keys as string not tuple
+        #keys1 = "{}.{}".format("bird", "fish")
+
+        #assert buber.put(keys=keys1, val=vals1)
+        #actuals = buber.get(keys=keys1)
+        #assert actuals == vals1
+
+        #assert buber.rem(keys1)
+        #assert not buber.get(keys=keys1)
+
+        ## test missing entry at keys
+        #badkey = "badkey"
+        #assert not buber.get(badkey)
+
+        ## test iteritems
+        #assert buber.put(keys0, vals0)
+        #assert buber.put(keys1, vals1)
+
+        #items = [ items for items in buber.getTopItemIter()]
+        #assert items == [(('bird', 'fish'), ('gamma',)), (('cat', 'dog'), ('alpha', 'beta'))]
+
+        #buber.put(keys=("b","1"), val=vals0)
+        #buber.put(keys=("b","2"), val=vals1)
+        #buber.put(keys=("c","1"), val=vals0)
+        #buber.put(keys=("c","2"), val=vals1)
+
+        #topkeys = ("b","")  # last element empty to force trailing separator
+        #items = [items for items in  buber.getTopItemIter(keys=topkeys)]
+        #assert items == [(('b', '1'), ('alpha', 'beta')),
+                         #(('b', '2'), ('gamma',))]
 
     assert not os.path.exists(db.path)
     assert not db.opened
@@ -5035,6 +5180,7 @@ if __name__ == "__main__":
     test_suber()
     test_on_suber()
     test_b64_suber()
+    test_struct_suber()
     test_dup_suber()
     test_iodup_suber()
     test_b64_iodup_suber()

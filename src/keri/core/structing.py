@@ -629,7 +629,8 @@ class EmptyClanDom(IceMapDom):
     Only provide defined classes.
     Undefined are left out so that inclusion(exclusion) via 'in' operator works.
 
-    Example: EmptyClanDom[name]"""
+    Example: EmptyClanDom[name]
+    """
 
     def __iter__(self):
         return iter(astuple(self))  # enables value not key inclusion test with "in"
@@ -1538,8 +1539,8 @@ class Structor:
             dummy (str): char used to dummy saidive fields when computing said
 
         """
-        makify = True if makify else False
-        verify = True if verify else False
+        makify = bool(makify)
+        verify = bool(verify)
 
 
         if data:
@@ -1688,7 +1689,6 @@ class Structor:
             else:
                 raise EmptyMaterialError(f"Need crew or qb64(b) or qb2 or "
                                          f"eqb64(b) or eqb2.")
-
 
         self._data = data  # now have self.clan which is self._data.__class__
         if cast is None:  # no cast but data and clan so make cast from latter
