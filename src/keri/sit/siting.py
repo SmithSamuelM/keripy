@@ -878,6 +878,34 @@ class Siter:
         return full.said
 
 
+    def isNode(self, saider):
+        """Given said returns True if said belongs to node, False otherwise
+        Checks for presence in .nodes and that 0 <= span < MaxSpan
+
+        Returns::
+            result (bool):  True means said given by saider corresponds to leaf
+                            False otherwise
+        """
+        if (nodage := self.getNode(saider)) is not None:
+            if 0 <= nodage.span.num < MaxSpan:
+                return True
+        return False
+
+
+    def isLeaf(self, saider):
+        """Given said returns True if said belongs to leaf, False otherwise
+        Checks for presence in .leaves and that span is MaxSpan
+
+        Returns::
+            result (bool):  True means said given by saider corresponds to leaf
+                            False otherwise
+        """
+        if (leafage := self.getLeaf(saider)) is not None:
+            if leafage.span.num == MaxSpan:
+                return True
+        return False
+
+
     def putNode(self, saider, nodage):
         """Puts node given by nodage into .nodes at said given by .saider
         Put is idempotent. If node already exists put does not overwrite it.
@@ -961,19 +989,6 @@ class Siter:
                             right=Noncer(qb2=nodage.right))
         return nodage
 
-
-    def isNode(self, saider):
-        """Given said returns True if said belongs to node, False otherwise
-        Checks for presence in .nodes and that 0 <= span < MaxSpan
-
-        Returns::
-            result (bool):  True means said given by saider corresponds to leaf
-                            False otherwise
-        """
-        if (nodage := self.getNode(saider)) is not None:
-            if 0 <= nodage.span.num < MaxSpan:
-                return True
-        return False
 
 
     def remNode(self, saider):
@@ -1078,20 +1093,6 @@ class Siter:
             leafage = Leafage(span=Number(qb2=leafage.span),
                               limb=Noncer(qb2=leafage.limb))
         return leafage
-
-
-    def isLeaf(self, saider):
-        """Given said returns True if said belongs to leaf, False otherwise
-        Checks for presence in .leaves and that span is MaxSpan
-
-        Returns::
-            result (bool):  True means said given by saider corresponds to leaf
-                            False otherwise
-        """
-        if (leafage := self.getLeaf(saider)) is not None:
-            if leafage.span.num == MaxSpan:
-                return True
-        return False
 
 
     def remLeaf(self, saider):
