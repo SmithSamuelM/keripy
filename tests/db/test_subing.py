@@ -532,17 +532,17 @@ def test_struct_suber():
         assert db.name == "test"
         assert db.opened
 
-        suberN = StructSuber(db=db, clan=Nodage, strict=True, subkey='nods.')
-        assert isinstance(suberN, StructSuber)
-        assert not suberN.sdb.flags()["dupsort"]
-        assert suber.clan == Nodage
-        assert suber.strict
+        nsuber = StructSuber(db=db, clan=Nodage, strict=True, subkey='nods.')
+        assert isinstance(nsuber, StructSuber)
+        assert not nsuber.sdb.flags()["dupsort"]
+        assert nsuber.clan == Nodage
+        assert nsuber.strict
 
-        suberL = StructSuber(db=db, clan=Nodage, strict=True, subkey='nods.')
-        assert isinstance(suber, StructSuber)
-        assert not suber.sdb.flags()["dupsort"]
-        assert suber.clan == Nodage
-        assert suber.strict
+        lsuber = StructSuber(db=db, clan=Leafage, strict=True, subkey='leas.')
+        assert isinstance(lsuber, StructSuber)
+        assert not lsuber.sdb.flags()["dupsort"]
+        assert lsuber.clan == Leafage
+        assert lsuber.strict
 
         suber = StructSuber(db=db, subkey='bths.')
         assert isinstance(suber, StructSuber)
@@ -564,7 +564,7 @@ def test_struct_suber():
         spanner = Number(num=256)  # root
         limber = Noncer(nonce='EKKDHvefxLQO_OGhjDAxf22fJVDsvTOYZqzo5mBhskbR')
         leafage = Leafage(span=spanner, limb=limber)
-        saider = Noncer(nonce='ELljrgeKAYxXg0YW3jR3lGRZ7sBSZU6JCq6VgvBO4rmF')
+        saider = Noncer(nonce='EMOv2iXtQ43LBLXVs6xXrlH5ldjGCAHF-tMc0UqWA4sB')
         leaf1 = Partage(said=saider, part=leafage)
 
         # Make Nodes
@@ -584,78 +584,150 @@ def test_struct_suber():
         saider = Noncer(nonce='ELljrgeKAYxXg0YW3jR3lGRZ7sBSZU6JCq6VgvBO4rmF')
         node0 = Partage(said=saider, part=nodage)
 
+        # setup keys
+        misskeys = (tuider, Noncer(nonce='ECHQjWDNTZw2V4pwnEOzNP_kxVW6LY2jr6t8huDu-mCY'))
+        keys0 = (tuider, node0.said)
+        keys1 = (tuider, node1.said)
+        keys2 = (tuider, leaf0.said)
+        keys3 = (tuider, leaf1.said)
 
-        #vals0 = ("alpha", "beta")
-        #vals1 = ("gamma", )
 
-        #keys0 = ("cat", "dog")
-        #assert buber.put(keys=keys0, val=vals0)
-        #actuals = buber.get(keys=keys0)
-        #assert actuals == vals0
+        # node0
+        assert suber.put(keys0, node0.part)
+        actuals = suber.get(keys0)
+        actual = Structor(data=actuals)
+        part = Structor(data=node0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert not suber.put(keys0, node0.part)  # put idempotent
 
-        #assert buber.rem(keys0)
-        #assert not buber.get(keys=keys0)
+        assert suber.pin(keys0, node0.part)  # pin not idempotent
+        assert suber.rem(keys0)
+        assert not suber.get(keys0)
+        assert suber.pin(keys0, node0.part)
+        actuals = suber.get(keys0)
+        actual = Structor(data=actuals)
+        part = Structor(data=node0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.pin(keys0, node1.part)
+        actuals = suber.get(keys0)
+        actual = Structor(data=actuals)
+        part = Structor(data=node1.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.pin(keys0, node0.part)
+        actuals = suber.get(keys0)
+        actual = Structor(data=actuals)
+        part = Structor(data=node0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.cnt() == 1
 
-        #assert buber.put(keys=keys0, val=vals0)
-        #actuals = buber.get(keys=keys0)
-        #assert actuals == vals0
+        # node1
+        assert suber.put(keys1, node1.part)
+        actuals = suber.get(keys1)
+        actual = Structor(data=actuals)
+        part = Structor(data=node1.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert not suber.put(keys1, node1.part)  # put idempotent
 
-        #assert not buber.put(keys=keys0, val=vals1)
+        assert suber.pin(keys1, node1.part)  # pin not idempotent
+        assert suber.rem(keys1)
+        assert not suber.get(keys1)
+        assert suber.pin(keys1, node1.part)
+        actuals = suber.get(keys1)
+        actual = Structor(data=actuals)
+        part = Structor(data=node1.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.pin(keys1, node0.part)
+        actuals = suber.get(keys1)
+        actual = Structor(data=actuals)
+        part = Structor(data=node0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.pin(keys1, node1.part)
+        actuals = suber.get(keys1)
+        actual = Structor(data=actuals)
+        part = Structor(data=node1.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.cnt() == 2
 
-        #assert buber.pin(keys=keys0, val=vals1)
-        #actuals = buber.get(keys=keys0)
-        #assert actuals == vals1
+        # leaf0
+        assert suber.put(keys2, leaf0.part)
+        actuals = suber.get(keys2)
+        actual = Structor(data=actuals)
+        part = Structor(data=leaf0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.cnt() == 3
 
-        #assert buber.rem(keys0)
-        #assert not buber.get(keys=keys0)
+        # leaf1
+        assert suber.put(keys3, leaf1.part)
+        actuals = suber.get(keys3)
+        actual = Structor(data=actuals)
+        part = Structor(data=leaf1.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
+        assert suber.cnt() == 4
 
-        ## test with vals as non Iterable or put but Iterable on get
-        #assert buber.put(keys=keys0, val="gamma")
-        #actuals = buber.get(keys=keys0)
-        #assert actuals == vals1
+        # missing
+        assert not suber.get(misskeys)
 
-        #assert buber.rem(keys0)
+        # use non Matter instances
+        keys4 = (tuid, node0.said.qb64)  # keys0 as qb64
+        assert suber.get(keys4)
+        keys5 = (tuid, node1.said.qb64)  # keys1 as qb64
+        assert suber.get(keys5)
 
-        ## test val as already joined string
-        #with pytest.raises(ValueError):
-            #assert buber.put(keys=keys0, val="alpha.beta")
+        gang0 = Structor(data=node0.part).gang
+        assert gang0 == Nodage(span='MAAA',
+                                    limb='EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+                                    left='ECD_U3STi9BvTJc5RSsBJubJtAFD-UTtS10biijM1hLE',
+                                    right='1AAP')
+        assert suber.rem(keys4)
+        assert not suber.get(keys0)
+        assert suber.pin(keys4, gang0)
+        actuals = suber.get(keys0)
+        actual = Structor(data=actuals)
+        part = Structor(data=node0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
 
-        ## test bytes for val
-        #assert buber.put(keys=keys0, val=(b"alpha", b"beta"))
-        #actuals = buber.get(keys=keys0)
-        #assert actuals == vals0
-        #assert buber.rem(keys0)
+        items = [ items for items in suber.getTopItemIter()]
+        assert len(items) == 4
+        assert items[0][0][0].qb64 == tuid
+        assert items[0][1].span.num == 1
 
-        ## test with keys as string not tuple
-        #keys1 = "{}.{}".format("bird", "fish")
+        topkeys = (tuid,"")  # last element empty to force trailing separator
+        items = [items for items in  suber.getTopItemIter(keys=topkeys)]
+        assert len(items) == 4
 
-        #assert buber.put(keys=keys1, val=vals1)
-        #actuals = buber.get(keys=keys1)
-        #assert actuals == vals1
+        # test strict with clan
+        assert nsuber.put(keys0, node0.part)
+        actuals = nsuber.get(keys0)
+        actual = Structor(data=actuals)
+        part = Structor(data=node0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
 
-        #assert buber.rem(keys1)
-        #assert not buber.get(keys=keys1)
+        with pytest.raises(TypeError) as ex:
+            assert nsuber.put(keys1, leaf0.part)
 
-        ## test missing entry at keys
-        #badkey = "badkey"
-        #assert not buber.get(badkey)
+        # test strict with clan
+        assert lsuber.put(keys2, leaf0.part)
+        actuals = lsuber.get(keys2)
+        actual = Structor(data=actuals)
+        part = Structor(data=leaf0.part)
+        assert actual.asdict == part.asdict
+        assert actual.qb64 == part.qb64
 
-        ## test iteritems
-        #assert buber.put(keys0, vals0)
-        #assert buber.put(keys1, vals1)
+        with pytest.raises(TypeError) as ex:
+            assert lsuber.put(keys3, node0.part)
 
-        #items = [ items for items in buber.getTopItemIter()]
-        #assert items == [(('bird', 'fish'), ('gamma',)), (('cat', 'dog'), ('alpha', 'beta'))]
-
-        #buber.put(keys=("b","1"), val=vals0)
-        #buber.put(keys=("b","2"), val=vals1)
-        #buber.put(keys=("c","1"), val=vals0)
-        #buber.put(keys=("c","2"), val=vals1)
-
-        #topkeys = ("b","")  # last element empty to force trailing separator
-        #items = [items for items in  buber.getTopItemIter(keys=topkeys)]
-        #assert items == [(('b', '1'), ('alpha', 'beta')),
-                         #(('b', '2'), ('gamma',))]
 
     assert not os.path.exists(db.path)
     assert not db.opened

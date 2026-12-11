@@ -99,7 +99,7 @@ from collections.abc import Iterable
 
 from hio.help import ogler
 
-from ..help import helping, NonStringIterable
+from ..help import helping, NonStringIterable, isNamedtuple
 from .dbing import LMDBer
 
 if TYPE_CHECKING:
@@ -406,7 +406,8 @@ class Suber(SuberBase):
 
         Parameters:
             db (LMDBer): base db
-            subkey (str):  LMDB sub database key"""
+            subkey (str):  LMDB sub database key
+        """
         super(Suber, self).__init__(db=db, subkey=subkey, dupsort=False, **kwa)
 
 
@@ -419,7 +420,8 @@ class Suber(SuberBase):
 
         Returns:
             result (bool): True If successful, False otherwise, such as key
-                already in database."""
+                           already in database.
+        """
         return (self.db.putVal(db=self.sdb,
                                key=self._tokey(keys),
                                val=self._ser(val)))
@@ -433,7 +435,8 @@ class Suber(SuberBase):
             val (bytes): value
 
         Returns:
-            result (bool): True If successful. False otherwise."""
+            result (bool): True If successful. False otherwise.
+        """
         return (self.db.setVal(db=self.sdb,
                                key=self._tokey(keys),
                                val=self._ser(val)))
@@ -446,14 +449,15 @@ class Suber(SuberBase):
             keys (tuple): of key strs to be combined in order to form key
 
         Returns:
-            data (str):  decoded as utf-8
-                None if no entry at keys
+            data (str|None):  decoded as utf-8
+                              None if no entry at keys
 
         Usage:
             Use walrus operator to catch and raise missing entry
             if (data := mydb.get(keys)) is None:
             raise ExceptionHere
-            use data here"""
+            use data here
+        """
         val = self.db.getVal(db=self.sdb, key=self._tokey(keys))
         return (self._des(val) if val is not None else None)
 
@@ -466,9 +470,10 @@ class Suber(SuberBase):
 
         Returns:
             result (bool): True if key exists so delete successful.
-                False if key empty or missing from db
+                           False if key empty or missing from db
 
-        Raises KeyError if key to big or otherwise bad"""
+        Raises KeyError if key to big or otherwise bad
+        """
         return(self.db.remVal(db=self.sdb, key=self._tokey(keys)))
 
 
@@ -1034,7 +1039,7 @@ class StructSuberBase(SuberBase):
         """
         if isinstance(keys, NonStringIterable):
             keys = tuple(key.qb64 if isinstance(key, Matter) else key for key in keys)
-        super()._tokey(keys=keys, topive=topive)
+        return super()._tokey(keys=keys, topive=topive)
 
 
     def _tokeys(self, key: str|bytes|memoryview):
@@ -1063,20 +1068,25 @@ class StructSuberBase(SuberBase):
         Raises:
             TypeError: wrong instance class
         """
+        if not isNamedtuple(val):
+            raise TypeError(f"Invalid type={type(val)} not NamedTuple")
+
         if self.strict and not isinstance(val, self.clan):
             raise TypeError(f"Expected {self.clan}, got {type(val)}.")
 
         # we could make StructSuber more general by allowing the val's class
         # be looked up and use it instead of .clan then .clan is the default
         # but not forced
+        clan = val.__class__
+        if clan not in Structor.Clans:
+            raise TypeError(f"Invalid type of {clan=} for {val=}")
 
-        fields = val._fields
-        if isinstance(val[fields[0]], str):
-            structor = Structor(crew=val, clan=self.clan)
+        if isinstance(getattr(val, val._fields[0]), str):
+            structor = Structor(gang=val, clan=clan)
         else:
-            structor = Structor(data=val, clan=self.clan)
+            structor = Structor(data=val, clan=clan)
 
-        return self.sep.join(self.clan.__name__.encode(), structor.qb64b)
+        return self.sep.join((clan.__name__, structor.qb64)).encode()
 
 
     def _des(self, val: memoryview | bytes):
