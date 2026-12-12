@@ -14,8 +14,9 @@ from ..core import (MtrDex, DigDex, Noncer, Tagger, Number, Truther, Structor,
                     Tabs, FullNode, FullLeaf, Nodage, Leafage, Proofage, Treeage,
                     PartNode, PartLeaf, Infoage)
 
-
+from ..db.subing import StructSuber
 from .parting import Partage
+from .storing import Store
 
 Version = Versionage(major=0, minor=0)
 MaxSpan = 256 # 256 bits or forks == leaf limb span
@@ -690,7 +691,8 @@ class Siter:
                              tuid=tuid, code=code)
 
 
-    def __init__(self, tuid=None, code=MtrDex.Blake3_256, **kwa):
+    def __init__(self, tuid=None, code=MtrDex.Blake3_256,
+                       nodeStore=None, leafStore=None, **kwa):
         """Initialize instance
 
         Parameters::
@@ -699,8 +701,12 @@ class Siter:
                                    None means generate random crypto strength
                                    value using a Noncer.
             code (str|bytes): tree wide digest code (qb64 or qb64b) for saids
-
-
+            nodeStore (Store|StructSuber|None):  instance of storage class for
+                                node storage. When None defaults to Store which
+                                is fast in-memory storage
+            nodeStore (Store|StructSuber|None):  instance of storage class for
+                                leaf storage. When None defaults to Store which
+                                is fast in-memory storage
         """
         if isinstance(tuid, Noncer):
             if tuid.code == MtrDex.Empty:  # empty so generate from random
@@ -711,8 +717,11 @@ class Siter:
         self.code = code if code is not None else self.Code
         if self.code not in DigDex:
             raise ValueError(f"Invalid digest code={self.code}")
-        self.nodes = dict()
-        self.leaves = dict()
+        #self.nodes = dict()
+        #self.leaves = dict()
+
+        self.nodes = nodeStore if nodeStore is not None else Store()
+        self.leaves = leafStore if leafStore is not None else Store()
 
         # make and insert root node in .nodes
         # span is 0, limb is all zeros, left is empty, right is empty
@@ -887,7 +896,8 @@ class Siter:
                             False otherwise
         """
         if (nodage := self.getNode(saider)) is not None:
-            if 0 <= nodage.span.num < MaxSpan:
+            if (isinstance(nodage, Nodage) and
+                    0 <= nodage.span.num < MaxSpan):
                 return True
         return False
 
@@ -901,7 +911,8 @@ class Siter:
                             False otherwise
         """
         if (leafage := self.getLeaf(saider)) is not None:
-            if leafage.span.num == MaxSpan:
+            if (isinstance(leafage, Leafage) and
+                    leafage.span.num == MaxSpan):
                 return True
         return False
 
@@ -927,16 +938,18 @@ class Siter:
             nodage (Nodage): instance whose field values are Matter instances
 
         """
-        if saider.qb2 in self.nodes:
-            return False  # already in .nodes
+        return self.nodes.put(saider, nodage)
 
-        # convert to qb2 for compact storage
-        nodage = Nodage(span=nodage.span.qb2,
-                        limb = nodage.limb.qb2,
-                        left=nodage.left.qb2,
-                        right=nodage.right.qb2)
-        self.nodes[saider.qb2] = nodage
-        return True
+        #if saider.qb2 in self.nodes:
+            #return False  # already in .nodes
+
+        ## convert to qb2 for compact storage
+        #nodage = Nodage(span=nodage.span.qb2,
+                        #limb = nodage.limb.qb2,
+                        #left=nodage.left.qb2,
+                        #right=nodage.right.qb2)
+        #self.nodes[saider.qb2] = nodage
+        #return True
 
 
     def pinNode(self, saider, nodage):
@@ -955,12 +968,14 @@ class Siter:
             nodage (Nodage): instance whose field values are Matter instances
 
         """
+        return self.nodes.pin(saider, nodage)
+
         # convert to qb2 for compact storage
-        nodage = Nodage(span=nodage.span.qb2,
-                        limb = nodage.limb.qb2,
-                        left=nodage.left.qb2,
-                        right=nodage.right.qb2)
-        self.nodes[saider.qb2] = nodage
+        #nodage = Nodage(span=nodage.span.qb2,
+                        #limb = nodage.limb.qb2,
+                        #left=nodage.left.qb2,
+                        #right=nodage.right.qb2)
+        #self.nodes[saider.qb2] = nodage
 
 
     def getNode(self, saider):
@@ -981,14 +996,15 @@ class Siter:
             saider (Diger): instance encoding said of nodage
 
         """
-        if nodage := self.nodes.get(saider.qb2):
-            # convert to Matter instances for computation
-            nodage = Nodage(span=Number(qb2=nodage.span),
-                            limb=Noncer(qb2=nodage.limb),
-                            left=Noncer(qb2=nodage.left),
-                            right=Noncer(qb2=nodage.right))
-        return nodage
+        return self.nodes.get(saider)
 
+        #if nodage := self.nodes.get(saider.qb2):
+            ## convert to Matter instances for computation
+            #nodage = Nodage(span=Number(qb2=nodage.span),
+                            #limb=Noncer(qb2=nodage.limb),
+                            #left=Noncer(qb2=nodage.left),
+                            #right=Noncer(qb2=nodage.right))
+        #return nodage
 
 
     def remNode(self, saider):
@@ -1009,12 +1025,33 @@ class Siter:
             saider (Diger): instance encoding said of nodage
 
         """
-        try:
-            del self.nodes[saider.qb2]
-        except KeyError as ex:
-            return False
+        return self.nodes.rem(saider)
 
-        return True
+        #try:
+            #del self.nodes[saider.qb2]
+        #except KeyError as ex:
+            #return False
+
+        #return True
+
+
+    def cntNode(self):
+        """Returns count of nodes in .nodes
+
+        Abstract interface to .nodes storage of Nodage for each node indexed
+        by is said. Interface uses Matter instances for said and Nodage field
+        values that hide the underlying serialization used by the storage.
+
+        For in memory use compact .qb2 values.
+        For archival on disk use .qb64 values.
+
+        Returns::
+            count (int):  number of entries in .nodes. If using one database for
+                          both leaves and nodes then returns cnt of combined
+
+        Parameters::
+        """
+        return self.nodes.cnt()
 
 
     def putLeaf(self, saider, leafage):
@@ -1038,14 +1075,16 @@ class Siter:
             leafage (Leafage): instance whose field values are Matter instances
 
         """
-        if saider.qb2 in self.leaves:
-            return False  # already in .leaves
+        return self.leaves.put(saider, leafage)
 
-        # convert to qb2 for compact storage
-        leafage = Leafage(span=leafage.span.qb2,
-                        limb = leafage.limb.qb2)
-        self.leaves[saider.qb2] = leafage
-        return True
+        #if saider.qb2 in self.leaves:
+            #return False  # already in .leaves
+
+        ## convert to qb2 for compact storage
+        #leafage = Leafage(span=leafage.span.qb2,
+                        #limb = leafage.limb.qb2)
+        #self.leaves[saider.qb2] = leafage
+        #return True
 
 
     def pinLeaf(self, saider, leafage):
@@ -1064,10 +1103,13 @@ class Siter:
             leafage (Leafage): instance whose field values are Matter instances
 
         """
-        # convert to qb2 for compact storage
-        leafage = Leafage(span=leafage.span.qb2,
-                          limb = leafage.limb.qb2)
-        self.leaves[saider.qb2] = leafage
+        return self.leaves.pin(saider, leafage)
+
+
+        ## convert to qb2 for compact storage
+        #leafage = Leafage(span=leafage.span.qb2,
+                          #limb = leafage.limb.qb2)
+        #self.leaves[saider.qb2] = leafage
 
 
     def getLeaf(self, saider):
@@ -1088,11 +1130,13 @@ class Siter:
             saider (Diger): instance encoding said of leafage
 
         """
-        if leafage := self.leaves.get(saider.qb2):
-            # convert to Matter instances for computation
-            leafage = Leafage(span=Number(qb2=leafage.span),
-                              limb=Noncer(qb2=leafage.limb))
-        return leafage
+        return self.leaves.get(saider)
+
+        #if leafage := self.leaves.get(saider.qb2):
+            ## convert to Matter instances for computation
+            #leafage = Leafage(span=Number(qb2=leafage.span),
+                              #limb=Noncer(qb2=leafage.limb))
+        #return leafage
 
 
     def remLeaf(self, saider):
@@ -1113,12 +1157,32 @@ class Siter:
             saider (Diger): instance encoding said of leafage
 
         """
-        try:
-            del self.leaves[saider.qb2]
-        except KeyError as ex:
-            return False
+        return self.leaves.rem(saider)
 
-        return True
+        #try:
+            #del self.leaves[saider.qb2]
+        #except KeyError as ex:
+            #return False
+
+        #return True
+
+    def cntLeaf(self):
+        """Returns count of leaves in .leaves
+
+        Abstract interface to .nodes storage of Nodage for each node indexed
+        by is said. Interface uses Matter instances for said and Nodage field
+        values that hide the underlying serialization used by the storage.
+
+        For in memory use compact .qb2 values.
+        For archival on disk use .qb64 values.
+
+        Returns::
+            count (int):  number of entries in .leaves. If using one database for
+                          both leaves and nodes then returns cnt of combined
+
+        Parameters::
+        """
+        return self.leaves.cnt()
 
 
     def updateNode(self, node, childer, side=False):

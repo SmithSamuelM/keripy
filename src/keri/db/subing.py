@@ -1040,6 +1040,8 @@ class StructSuberBase(SuberBase):
         """
         if isinstance(keys, NonStringIterable):
             keys = tuple(key.qb64 if isinstance(key, Matter) else key for key in keys)
+        elif isinstance(keys, Matter):
+            keys = tuple(keys.qb64)
         return super()._tokey(keys=keys, topive=topive)
 
 

@@ -85,6 +85,8 @@ class Store():
         """
         if isinstance(keys, NonStringIterable):
             keys = tuple(key.qb64 if isinstance(key, Matter) else key for key in keys)
+        elif isinstance(keys, Matter):
+            keys = tuple(keys.qb64)
         if hasattr(keys, "encode"):  # str
             return keys.encode()
         if isinstance(keys, memoryview):  # memoryview of bytes

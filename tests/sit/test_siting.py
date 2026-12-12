@@ -381,8 +381,8 @@ def test_siter_basic():
     assert len(siter.tuider.qb64) == 24  # random tuid
     assert siter.code == DigDex.Blake3_256
     assert siter.root
-    assert len(siter.nodes) == 1
-    assert siter.leaves == {}
+    assert siter.cntNode() == 1
+    assert siter.cntLeaf() == 0
 
     tuid = '0ACiicCYoKAqao8qDdnlFVrY'
     siter = Siter(tuid=tuid)  # Siter with known tuid
@@ -402,7 +402,7 @@ def test_siter_basic():
                        left='1AAP',
                        right='1AAP')
     }
-    assert len(siter.nodes) == 1
+    assert siter.cntNode() == 1
     nodage = siter.getNode(siter.root.said)
     nqb64 = Nodage(span=nodage.span.qb64,
                    limb=nodage.limb.qb64,
@@ -410,7 +410,7 @@ def test_siter_basic():
                    right=nodage.right.qb64)
     assert nqb64 == rqb64.part  # round trips
 
-    assert siter.leaves == {}
+    assert siter.cntLeaf() == 0
 
     # test .sayNode(self, nodage)   (compute said)
     spanner = Number(num=1)
@@ -660,7 +660,7 @@ def test_insert_logic():
                        left='1AAP',
                        right='1AAP')
     }
-    assert len(siter.nodes) == 1
+    assert siter.cntNode() == 1
 
     trace, metrics = siter.trace()
     assert trace == \
@@ -693,7 +693,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 1  # no new nodes just filled in leaf
+    assert siter.cntNode() == 1  # no new nodes just filled in leaf
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 == saider.qb64  # leaf said at left child
@@ -727,7 +727,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 1  # no new nodes just filled in leaf
+    assert siter.cntNode() == 1 # no new nodes just filled in leaf
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 == saider.qb64  # leaf said at right child
@@ -774,7 +774,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 2  # new forking node
+    assert siter.cntNode() == 2  # new forking node
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 != saider.qb64  # leaf said not at left child
@@ -828,7 +828,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 3  # new forking node
+    assert siter.cntNode() == 3  # new forking node
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 != saider.qb64  # leaf said not at right child
@@ -902,7 +902,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 1  # no new nodes just filled in leaf
+    assert siter.cntNode() == 1  # no new nodes just filled in leaf
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 == saider.qb64  # leaf said at right child
@@ -932,7 +932,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 1  # no new nodes just filled in leaf
+    assert siter.cntNode() == 1  # no new nodes just filled in leaf
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 == saider.qb64  # leaf said at left child
@@ -961,7 +961,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 2  # new forking node
+    assert siter.cntNode() == 2  # new forking node
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.right.qb64 != saider.qb64  # leaf said not at right child
@@ -997,7 +997,7 @@ def test_insert_logic():
     root = siter._insert(leaf, siter.root)
     siter.pinLeaf(leaf.said, leaf.part)
     assert root.said.qb64 != siter.root.said.qb64  # changed value
-    assert len(siter.nodes) == 3  # new forking node
+    assert siter.cntNode() == 3  # new forking node
     assert not siter.getNode(siter.root.said)  # old root node was removed
     assert siter.getNode(root.said)  # new root node was inserted
     assert root.part.left.qb64 != saider.qb64  # leaf said not at left child
@@ -1047,7 +1047,7 @@ def test_insert_logic():
     siter1.root = siter1._insert(leaf, siter1.root)
     siter1.pinLeaf(leaf.said, leaf.part)
 
-    assert len(siter1.nodes) == 7
+    assert siter1.cntNode() == 7
 
     # insert same but in different order into siter0
     leaf = siter0.leafFromLeafer(leafers['01100000'])
@@ -1066,7 +1066,7 @@ def test_insert_logic():
     siter0.root = siter0._insert(leaf, siter0.root)
     siter0.pinLeaf(leaf.said, leaf.part)
 
-    assert len(siter0.nodes) == 7
+    assert siter0.cntNode() == 7
 
     # Test if trees are equal despite different order of adding leafs
     assert siter1.root.said.qb64 == siter0.root.said.qb64  # !!!! root saids match
@@ -1114,8 +1114,8 @@ def test_insert_logic():
     for leafer in leaves:
         leaf = siter.insert(leaf=leafer)  # use leafer param not infoer default
 
-    assert len(siter.leaves) == len(leaves)
-    assert len(siter.nodes) == len(leaves)
+    assert siter.cntLeaf() == len(leaves)
+    assert siter.cntNode() == len(leaves)
 
     siterT0 = siter
     traceT0, metricsT0 = siter.trace()
@@ -1149,8 +1149,8 @@ def test_insert_logic():
         #siter.root = siter._insert(leaf, siter.root)
         #siter.pinLeaf(leaf.said, leaf.part)
 
-    assert len(siter.leaves) == len(leaves)
-    assert len(siter.nodes) == len(leaves)
+    assert siter.cntLeaf() == len(leaves)
+    assert siter.cntNode() == len(leaves)
 
     siterT1 = siter
     traceT1, metricsT1 = siter.trace()
@@ -1175,8 +1175,8 @@ def test_insert_logic():
         #siter.root = siter._insert(leaf, siter.root)
         #siter.pinLeaf(leaf.said, leaf.part)
 
-    assert len(siter.leaves) == size
-    assert len(siter.nodes) == size - 1
+    assert siter.cntLeaf() == size
+    assert siter.cntNode() == size - 1
 
     siterA = siter
 
@@ -1191,8 +1191,8 @@ def test_insert_logic():
         #siter.root = siter._insert(leaf, siter.root)
         #siter.pinLeaf(leaf.said, leaf.part)
 
-    assert len(siter.leaves) == size
-    assert len(siter.nodes) == size - 1
+    assert siter.cntLeaf() == size
+    assert siter.cntNode() == size - 1
 
     siterB = siter
 
@@ -1207,8 +1207,8 @@ def test_insert_logic():
         #siter.root = siter._insert(leaf, siter.root)
         #siter.pinLeaf(leaf.said, leaf.part)
 
-    assert len(siter.leaves) == size
-    assert len(siter.nodes) == size - 1
+    assert siter.cntLeaf() == size
+    assert siter.cntNode() == size - 1
 
     siterC = siter
 
@@ -1334,8 +1334,8 @@ def test_insert():
     for val in vals:  # infoers
         siter.insert(val)
 
-    assert len(siter.leaves) == count
-    assert len(siter.nodes) == count - 1
+    assert siter.cntLeaf() == count
+    assert siter.cntNode() == count - 1
 
     trace, metrics = siter.trace(terse=False)
     assert trace == \
@@ -1463,7 +1463,7 @@ def test_delete():
     assert siter.root.said.qb64 == emptyroot.said.qb64
 
     # siter back to empty
-    assert len(siter.nodes) == 1
+    assert siter.cntNode() == 1
     assert siter.getNode(siter.root.said)
     assert siter.root.said.qb64 == emptyroot.said.qb64
 
@@ -1523,8 +1523,8 @@ def test_delete():
         siter.insert(val)
         roots.appendleft(siter.root)
 
-    assert len(siter.leaves) == count
-    assert len(siter.nodes) == count - 1
+    assert siter.cntLeaf() == count
+    assert siter.cntNode() == count - 1
 
     leaves = []
     roots.popleft()
@@ -1533,8 +1533,8 @@ def test_delete():
         leaves.append(siter.delete(val))
         assert roots.popleft().said.qb64 == siter.root.said.qb64
 
-    assert len(siter.leaves) == 0
-    assert len(siter.nodes) == 1
+    assert siter.cntLeaf() == 0
+    assert siter.cntNode() == 1
 
     for leaf, val in zip(leaves, vals):
         assert leaf.said.qb64 == siter.leafFromInfoer(val).said.qb64
@@ -1573,12 +1573,12 @@ def test_shake():
     for val in vals:  # infoers
         siter.insert(info=val)
 
-    assert len(siter.leaves) == count
-    assert len(siter.nodes) == count - 1
+    assert siter.cntLeaf() == count
+    assert siter.cntNode() == count - 1
 
     # test with FullLeaf
     leaves = siter.shake()  # default top is root
-    assert len(leaves) == len(siter.leaves) + 1 == count + 1
+    assert len(leaves) == siter.cntLeaf() + 1 == count + 1
     assert isinstance(leaves[0], Treeage)
     treeage = leaves.popleft()
     assert treeage.tuid == siter.tuider
@@ -1618,7 +1618,7 @@ def test_shake():
 
     # test with compact PartLeaf
     leaves = siter.shake(full=False)  # default top is root
-    assert len(leaves) == len(siter.leaves) + 1 == count + 1
+    assert len(leaves) == siter.cntLeaf() + 1 == count + 1
     assert isinstance(leaves[0], Treeage)
     treeage = leaves.popleft()
     assert treeage.tuid == siter.tuider
@@ -1656,12 +1656,12 @@ def test_shake():
     for val in vals:
         siter.insert(info=val)
 
-    assert len(siter.leaves) == count
-    assert len(siter.nodes) == count - 1
+    assert siter.cntLeaf() == count
+    assert siter.cntNode() == count - 1
 
     # test with FullLeaf
     leaves = siter.shake()  # default top is root
-    assert len(leaves) == len(siter.leaves) + 1 == count + 1
+    assert len(leaves) == siter.cntLeaf() + 1 == count + 1
     assert isinstance(leaves[0], Treeage)
     treeage = leaves.popleft()
     assert treeage.tuid == siter.tuider
@@ -1715,7 +1715,7 @@ def test_shake():
 
     # test with compact PartLeaf
     leaves = siter.shake(full=False)  # default top is root
-    assert len(leaves) == len(siter.leaves) + 1 == count + 1
+    assert len(leaves) == siter.cntLeaf() + 1 == count + 1
     assert isinstance(leaves[0], Treeage)
     treeage = leaves.popleft()
     assert treeage.tuid == siter.tuider
@@ -2008,8 +2008,8 @@ def test_prove_verify():
     assert len(proof) == 3  # so root plus target  when exclusion
     assert proof[-1].said.qb64 == leaf.said.qb64  # exclusion so last is target
     assert proof[-2].said.qb64 != leaf.said.qb64  # different said root at bottom
-    assert len(siter.leaves) == 1
-    assert len(siter.nodes) == 1
+    assert siter.cntLeaf() == 1
+    assert siter.cntNode() == 1
 
     assert Siter.verify(proof, kind)
     assert not Siter.verify(proof, not kind)  # verify with opposite kind
@@ -2022,8 +2022,8 @@ def test_prove_verify():
     assert len(proof) == 3  # so root plus node plus target  when exclusion
     assert proof[-1].said.qb64 == leaf.said.qb64  # exclusion so last is target
     assert proof[-2].said.qb64 != leaf.said.qb64  # different said root at bottom
-    assert len(siter.leaves) == 1
-    assert len(siter.nodes) == 1
+    assert siter.cntLeaf() == 1
+    assert siter.cntNode() == 1
 
     assert Siter.verify(proof, kind)
     assert not Siter.verify(proof, not kind)  # verify with opposite kind
@@ -2039,8 +2039,8 @@ def test_prove_verify():
     assert len(proof) == 3  # so root when exclusion
     assert proof[-1].said.qb64 == leaf.said.qb64  # exclusion so last is target
     assert proof[-2].said.qb64 != leaf.said.qb64  # different said root at bottom
-    assert len(siter.leaves) == 2
-    assert len(siter.nodes) == 1
+    assert siter.cntLeaf() == 2
+    assert siter.cntNode() == 1
 
     assert Siter.verify(proof, kind)
     assert not Siter.verify(proof, not kind)  # verify with opposite kind
@@ -2053,8 +2053,8 @@ def test_prove_verify():
     assert len(proof) == 3  # so root when exclusion
     assert proof[-1].said.qb64 == leaf.said.qb64  # exclusion so last is target
     assert proof[-2].said.qb64 != leaf.said.qb64  # different said root at bottom
-    assert len(siter.leaves) == 2
-    assert len(siter.nodes) == 1
+    assert siter.cntLeaf() == 2
+    assert siter.cntNode() == 1
 
     assert Siter.verify(proof, kind)
     assert not Siter.verify(proof, not kind)  # verify with opposite kind
