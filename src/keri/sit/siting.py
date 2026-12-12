@@ -22,6 +22,9 @@ Version = Versionage(major=0, minor=0)
 MaxSpan = 256 # 256 bits or forks == leaf limb span
 MaxSpanBytes = 32  # MaxSpan in bytes equivalent
 
+NodeTagger = Tagger(tag=Tabs.node)  # used in keys to store Nodes
+LeafTagger = Tagger(tag=Tabs.leaf)  # using in keys to store Leaves
+
 
 class Siter:
     """Siter manages a SAIDed Info Tree (SIT) that implements a compact optimized
@@ -1019,6 +1022,12 @@ class Siter:
         Parameters::
         """
         return self.nodes.cnt()
+
+        #topkeys = (tuider, ntagger)
+        #items = [items for items in  store.getTopItemIter(keys=topkeys)]
+        #assert len(items) == 2
+        #assert items[0][0][0].qb64 == tuid
+        #assert items[0][1].span.num == 1
 
 
     def putLeaf(self, saider, leafage):

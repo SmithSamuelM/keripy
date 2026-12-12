@@ -179,14 +179,16 @@ def test_store():
     assert actual.asdict == part.asdict
     assert actual.qb64 == part.qb64
 
-    #items = [ items for items in store.getTopItemIter()]
-    #assert len(items) == 4
-    #assert items[0][0][0].qb64 == tuid
-    #assert items[0][1].span.num == 1
+    items = [items for items in store.getTopItemIter()]
+    assert len(items) == 4
+    assert items[0][0][0].qb64 == tuid
+    assert items[0][1].span.num == 1
 
-    #topkeys = (tuid,"")  # last element empty to force trailing separator
-    #items = [items for items in  store.getTopItemIter(keys=topkeys)]
-    #assert len(items) == 4
+    topkeys = (tuider, ntagger)
+    items = [items for items in  store.getTopItemIter(keys=topkeys)]
+    assert len(items) == 2
+    assert items[0][0][0].qb64 == tuid
+    assert items[0][1].span.num == 1
 
     # test strict with clan
     assert nstore.put(keys0, node0.part)

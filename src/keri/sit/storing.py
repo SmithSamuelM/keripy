@@ -83,20 +83,21 @@ class Store():
 
     def _tokey(self, keys: Iterable|Matter|str|bytes|memoryview, **kwa):
         """Converts keys to key bytes and returns key bytes.
-        keys must be either an Iterable of Matter instance, a Matter instance,
-        an Iterable of qb2 serialized Matter instances or a qb2 serialized
-        Matter instance. The resulting key bytes is a concatenation of qb2
-        serialized Matter instances.
+        The keys must be either a Matter instance, an Iterable of Matter instances,
+        a qb2 serialized Matter instance, an Iterable of qb2 serialized Matter
+        instances.
 
+        The resulting key bytes is a concatenation of qb2 serialized Matter instances.
 
         Returns:
             key (bytes): each element of keys concatenated
 
         Parameters:
-            keys (Iterable|Matter|str|bytes|memoryview): key or
-                  Iterable of (Matter|str|bytes|memoryview) to form key.
-                  Each element of keys must be either a Matter instance or a
-                  qb2 serialization of a Matter instance
+            keys (Iterable|Matter|str|bytes|memoryview):  must be either:
+                                Matter instance,
+                                Iterable of Matter instances,
+                                qb2 serialized Matter instance,
+                                Iterable of qb2 serialized Matter instances.
 
         """
         if isinstance(keys, NonStringIterable):
@@ -127,7 +128,7 @@ class Store():
         key = bytearray(key)  # make copy so can strip
         keys = list()
         while key:
-            keys.append(Matter(qb64b=key, strip=True))
+            keys.append(Matter(qb2=key, strip=True))
 
         return keys
 
@@ -281,3 +282,35 @@ class Store():
         return len(self.store)
 
 
+    def getTopItemIter(self, keys: str|bytes|memoryview|Matter|Iterable=b'', **kwa):
+        """Iterates over all the items in top branch of store's key space
+        defined by keys where keys may be a truncation of a full key.
+
+        The keys must be either a Matter instance, an Iterable of Matter instances,
+        a qb2 serialized Matter instance, an Iterable of qb2 serialized Matter
+        instances.
+
+        The resulting key bytes is a concatenation of qb2 serialized Matter instances.
+
+        Returns:
+            items (Iterator[tuple[key, val]]): (key, val) tuples of each item
+                over the all the items in store whose key startswith key made from
+                keys. Keys may be keyspace prefix to return branches of key space.
+                When keys is empty then returns all items in subdb
+
+        Parameters:
+            keys (str|bytes|memoryview|Iterable): must be either:
+                                Matter instance,
+                                Iterable of Matter instances,
+                                qb2 serialized Matter instance,
+                                Iterable of qb2 serialized Matter instances.
+                                When empty then iterate over whole store
+
+        The resulting key bytes is a concatenation of qb2 serialized Matter instances.
+                If keys is empty then gets all items in store.
+
+        """
+        top = self._tokey(keys) if keys else b''  # concatenated qb2 of keys
+        for key, val in self.store.items():
+            if key.startswith(top):
+                yield (self._tokeys(key), self._des(val))
