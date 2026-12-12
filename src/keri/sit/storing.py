@@ -80,8 +80,8 @@ class Store():
         self.store = dict()
 
 
-
-    def _tokey(self, keys: Iterable|Matter|str|bytes|memoryview, **kwa):
+    def _tokey(self, keys: Iterable|Matter|str|bytes|memoryview, *,
+                     stern: bool = False, **kwa):
         """Converts keys to key bytes and returns key bytes.
         The keys must be either a Matter instance, an Iterable of Matter instances,
         a qb2 serialized Matter instance, an Iterable of qb2 serialized Matter
@@ -98,16 +98,22 @@ class Store():
                                 Iterable of Matter instances,
                                 qb2 serialized Matter instance,
                                 Iterable of qb2 serialized Matter instances.
+            stern (bool): True means enforce each key in keys is serialized
+                               Matter instance
+                          False means do not enforce.
+                          Default False
 
         """
         if isinstance(keys, NonStringIterable):
             keys = tuple((key.qb2 if isinstance(key, Matter)
-                                    else Matter(qb2=tobytey(key)).qb2
-                                        for key in keys))
+                                    else Matter(qb2=tobytey(key)).qb2 if stern
+                                        else tobytey(key)
+                                            for key in keys))
         elif isinstance(keys, Matter):
             keys = (keys.qb2, )  # make tuple
         else:  # could be serialized Matter instance so des and re-ser to verify
-            keys = (Matter(qb2=tobytey(keys)).qb2,)  # make tuple
+            # make tuple of ser/des if stern else make tuple
+            keys = (Matter(qb2=tobytey(keys)).qb2,) if stern else (keys, )
         return (b''.join(key for key in keys))  # concatenate keys
 
 
@@ -194,18 +200,22 @@ class Store():
         return Structor(clan=clan, qb2=qb2).data
 
 
-    def put(self, keys: Matter|str|bytes|memoryview|Iterable, val: NamedTuple):
+    def put(self, keys: Matter|str|bytes|memoryview|Iterable, val: NamedTuple,
+                  *, stern: bool=False):
         """Puts val at key made from keys. Does not overwrite
-
-        Parameters:
-            keys (Matter|str|bytes|memoryview|Iterable): to be combined into key
-            val (NamedTuple): value with fields as either Matter instances or qb64
 
         Returns:
             result (bool): True If successful, False otherwise, such as key
                            already in database.
+        Parameters:
+            keys (Matter|str|bytes|memoryview|Iterable): to be combined into key
+            val (NamedTuple): value with fields as either Matter instances or qb64
+            stern (bool): True means enforce each key in keys is serialized
+                               Matter instance
+                          False means do not enforce.
+                          Default False
         """
-        key=self._tokey(keys)  # convert to qb2 for compact storage
+        key=self._tokey(keys, stern=stern)  # convert to qb2 for compact storage
         val=self._ser(val)  # convert to qb2 for compact storage
 
         if key in self.store:
@@ -216,56 +226,66 @@ class Store():
 
 
 
-    def pin(self, keys: Matter|str|bytes|memoryview|Iterable, val: NamedTuple):
+    def pin(self, keys: Matter|str|bytes|memoryview|Iterable, val: NamedTuple,
+                  *, stern: bool=False):
         """Pins (sets) val at key made from keys. Overwrites.
+
+        Returns:
+            result (bool): True If successful. False otherwise.
 
         Parameters:
             keys (Matter|str|bytes|memoryview|Iterable): to be combined into key
             val (NamedTuple): value with fields as either Matter instances or qb64
-
-        Returns:
-            result (bool): True If successful. False otherwise.
+            stern (bool): True means enforce each key in keys is serialized
+                               Matter instance
+                          False means do not enforce.
+                          Default False
         """
-        key=self._tokey(keys)  # convert to qb2 for compact storage
+        key=self._tokey(keys, stern=stern)  # convert to qb2 for compact storage
         val=self._ser(val)  # convert to qb2 for compact storage
         self.store[key] = val
         return True
 
 
-    def get(self, keys: Union[str, Iterable]):
+    def get(self, keys: Union[str, Iterable], *, stern: bool=False):
         """Gets val at keys
-
-        Parameters:
-            keys (Matter|str|bytes|memoryview|Iterable): to be combined into key
 
         Returns:
             val (NamedTuple|None): value with fields as Matter instances
                                    None if no entry at keys
-
+        Parameters:
+            keys (Matter|str|bytes|memoryview|Iterable): to be combined into key
+            stern (bool): True means enforce each key in keys is serialized
+                               Matter instance
+                          False means do not enforce.
+                          Default False
         Usage:
             Use walrus operator to catch and raise missing entry
             if (data := mydb.get(keys)) is None:
             raise ExceptionHere
             use data here
         """
-        key=self._tokey(keys)
+        key=self._tokey(keys, stern=stern)
         val = self.store.get(key)
         return (self._des(val) if val is not None else None)
 
 
-    def rem(self, keys: Union[str, Iterable]):
-        """Removes entry at keys. This safe if keys empty or missing then
-
-        Parameters:
-            keys (Matter|str|bytes|memoryview|Iterable): to be combined into key
+    def rem(self, keys: Union[str, Iterable], *, stern: bool=False):
+        """Removes entry at keys
 
         Returns:
             result (bool): True if key exists so delete successful.
                            False if key empty or missing from db
+        Parameters:
+            keys (Matter|str|bytes|memoryview|Iterable): to be combined into key
+            stern (bool): True means enforce each key in keys is serialized
+                               Matter instance
+                          False means do not enforce.
+                          Default False
 
         Raises KeyError if key to big or otherwise bad
         """
-        key=self._tokey(keys)
+        key=self._tokey(keys, stern=stern)
         try:
             del self.store[key]
         except KeyError as ex:
@@ -282,7 +302,8 @@ class Store():
         return len(self.store)
 
 
-    def getTopItemIter(self, keys: str|bytes|memoryview|Matter|Iterable=b'', **kwa):
+    def getTopItemIter(self, keys: str|bytes|memoryview|Matter|Iterable=b'', *,
+                             stern: bool = False, **kwa):
         """Iterates over all the items in top branch of store's key space
         defined by keys where keys may be a truncation of a full key.
 
@@ -310,7 +331,7 @@ class Store():
                 If keys is empty then gets all items in store.
 
         """
-        top = self._tokey(keys) if keys else b''  # concatenated qb2 of keys
+        top = self._tokey(keys, stern=stern) if keys else b''  # concatenated qb2 of keys
         for key, val in self.store.items():
             if key.startswith(top):
                 yield (self._tokeys(key), self._des(val))

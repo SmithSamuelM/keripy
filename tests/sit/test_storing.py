@@ -165,6 +165,12 @@ def test_store():
     keys5 = (tuider.qb2, ntagger.qb2, node1.said.qb2)  # keys1 as qb2
     assert store.get(keys5)
 
+    # use serializations of Matter instances with stern
+    keys4 = (tuider.qb2, ntagger.qb2, node0.said.qb2)  # keys0 as qb2
+    assert store.get(keys4, stern=True)
+    keys5 = (tuider.qb2, ntagger.qb2, node1.said.qb2)  # keys1 as qb2
+    assert store.get(keys5, stern=True)
+
     gang0 = Structor(data=node0.part).gang
     assert gang0 == Nodage(span='MAAA',
                                 limb='EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',

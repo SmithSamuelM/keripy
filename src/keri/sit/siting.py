@@ -23,8 +23,9 @@ MaxSpan = 256 # 256 bits or forks == leaf limb span
 MaxSpanBytes = 32  # MaxSpan in bytes equivalent
 
 NodeTagger = Tagger(tag=Tabs.node)  # used in keys to store Nodes
+NodeTagQb2 = NodeTagger.qb2
 LeafTagger = Tagger(tag=Tabs.leaf)  # using in keys to store Leaves
-
+LeafTagQb2 = LeafTagger.qb2
 
 class Siter:
     """Siter manages a SAIDed Info Tree (SIT) that implements a compact optimized
@@ -109,11 +110,10 @@ class Siter:
                        values are matter instances:
                        said is Diger instance, part is Nodage instance whose
                            values are Matter instances
-        nodes (dict): Nodage instances indexed by node said
-        leaves (dict): Leafage instances indexed by leaf said
+        store (Store|StructSuber):  instance of storage interface  either:
+                                Store for fast in memory or
+                                SructSuber for persistent on disk
 
-    ToDo: XXXX change .nodes, .leaves,  to have virtual interface
-          that supports either in-memory and disk based storage
     """
     Dummy = '#'  # default dummy for computing SAIDs
     Code = MtrDex.Blake3_256  # class default code for computing SAIDs
@@ -694,8 +694,7 @@ class Siter:
                              tuid=tuid, code=code)
 
 
-    def __init__(self, tuid=None, code=MtrDex.Blake3_256,
-                       nodeStore=None, leafStore=None, **kwa):
+    def __init__(self, tuid=None, code=MtrDex.Blake3_256, store=None, **kwa):
         """Initialize instance
 
         Parameters::
@@ -704,9 +703,13 @@ class Siter:
                                    None means generate random crypto strength
                                    value using a Noncer.
             code (str|bytes): tree wide digest code (qb64 or qb64b) for saids
-            nodeStore (Store|StructSuber|None):  instance of storage class for
-                                node storage. When None defaults to Store which
-                                is fast in-memory storage
+            store (Store|StructSuber|None):  instance of storage class for
+                                node and leaf storage. Keyspace is composed of
+                                (tuid, node/leaf tag, part said). Which allows
+                                extracing only nodes or only leaves based on
+                                node/leaf tag in key.
+                                When None defaults to Store which is fast
+                                in-memory storage
             nodeStore (Store|StructSuber|None):  instance of storage class for
                                 leaf storage. When None defaults to Store which
                                 is fast in-memory storage
@@ -717,16 +720,15 @@ class Siter:
             else:
                 tuid = tuid.qb64  # get str as qb64
         self.tuider = Noncer(nonce=tuid)  # None generates crypto random value
+        self.tuidqb2 = self.tuider.qb2  # make qb2 str
+
         self.code = code if code is not None else self.Code
         if self.code not in DigDex:
             raise ValueError(f"Invalid digest code={self.code}")
-        #self.nodes = dict()
-        #self.leaves = dict()
 
-        self.nodes = nodeStore if nodeStore is not None else Store()
-        self.leaves = leafStore if leafStore is not None else Store()
+        self.store = store if store is not None else Store()
 
-        # make and insert root node in .nodes
+        # make and insert root node in .store
         # span is 0, limb is all zeros, left is empty, right is empty
         nodage = Nodage(span=Number(num=0),
                          limb=Noncer(raw=bytes(MaxSpanBytes), code=self.code),
@@ -892,7 +894,7 @@ class Siter:
 
     def isNode(self, saider):
         """Given said returns True if said belongs to node, False otherwise
-        Checks for presence in .nodes and that 0 <= span < MaxSpan
+        Checks for presence in .store and that 0 <= span < MaxSpan
 
         Returns::
             result (bool):  True means said given by saider corresponds to leaf
@@ -907,7 +909,7 @@ class Siter:
 
     def isLeaf(self, saider):
         """Given said returns True if said belongs to leaf, False otherwise
-        Checks for presence in .leaves and that span is MaxSpan
+        Checks for presence in .store and that span is MaxSpan
 
         Returns::
             result (bool):  True means said given by saider corresponds to leaf
@@ -921,18 +923,19 @@ class Siter:
 
 
     def putNode(self, saider, nodage):
-        """Puts node given by nodage into .nodes at said given by .saider
+        """Puts node given by nodage into .store at said given by .saider
         Put is idempotent. If node already exists put does not overwrite it.
 
-        Abstract interface to .nodes storage of Nodage for each node indexed
-        by is said. Interface uses Matter instances for said and Nodage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Nodage for each node indexed
+        by (tuid, node tag, said). Interface uses Matter instances for said and
+        Nodage field values that hide the underlying serialization used by the
+        storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
 
         Returns::
-            result (bool): True if nodage added to .nodes
+            result (bool): True if nodage added to .store
                            False if entry at saider said already exists do
                                does not overwrite
 
@@ -941,17 +944,17 @@ class Siter:
             nodage (Nodage): instance whose field values are Matter instances
 
         """
-        return self.nodes.put(saider, nodage)
+        return self.store.put((self.tuidqb2, NodeTagQb2, saider.qb2), nodage)
 
 
     def pinNode(self, saider, nodage):
-        """Pins node given by nodage into .nodes at said given by .saider
+        """Pins node given by nodage into .store at said given by .saider
         Pin is not idempotent. If node already exists pin overwrites it.
 
-        Abstract interface to .nodes storage of Nodage for each node indexed
-        by is said. Interface uses Matter instances for said and Nodage field
-        values that hide the underlying serialization used by the storage.
-
+        Abstract interface to .store storage of Nodage for each node indexed
+        by (tuid, node tag, said). Interface uses Matter instances for said and
+        Nodage field values that hide the underlying serialization used by the
+        storage.
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
 
@@ -960,15 +963,16 @@ class Siter:
             nodage (Nodage): instance whose field values are Matter instances
 
         """
-        return self.nodes.pin(saider, nodage)
+        return self.store.pin((self.tuidqb2, NodeTagQb2, saider.qb2), nodage)
 
 
     def getNode(self, saider):
-        """Gets node from .nodes at said given by saider.
+        """Gets node from .store at said given by saider.
 
-        Abstract interface to .nodes storage of Nodage for each node indexed
-        by is said. Interface uses Matter instances for said and Nodage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Nodage for each node indexed
+        by (tuid, node tag, said). Interface uses Matter instances for said and
+        Nodage field values that hide the underlying serialization used by the
+        storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
@@ -981,68 +985,93 @@ class Siter:
             saider (Diger): instance encoding said of nodage
 
         """
-        return self.nodes.get(saider)
+        return self.store.get((self.tuidqb2, NodeTagQb2, saider.qb2))
 
 
     def remNode(self, saider):
-        """Removes node from .nodes at said given by saider.
+        """Removes node from .store at said given by saider.
 
-        Abstract interface to .nodes storage of Nodage for each node indexed
-        by is said. Interface uses Matter instances for said and Nodage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Nodage for each node indexed
+        by (tuid, node tag, said). Interface uses Matter instances for said and
+        Nodage field values that hide the underlying serialization used by the
+        storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
 
         Returns::
-            result (bool): True if entry at saider in .nodes found and removed
-                           False if no entry at saider in .nodes
+            result (bool): True if entry at saider in .store found and removed
+                           False if no entry at saider in .store
 
         Parameters::
             saider (Diger): instance encoding said of nodage
 
         """
-        return self.nodes.rem(saider)
+        return self.store.rem((self.tuidqb2, NodeTagQb2, saider.qb2))
 
 
     def cntNode(self):
-        """Returns count of nodes in .nodes
+        """Returns count of nodes in .store
 
-        Abstract interface to .nodes storage of Nodage for each node indexed
-        by is said. Interface uses Matter instances for said and Nodage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Nodage for each node indexed
+        by (tuid, node tag, said). Interface uses Matter instances for said and
+        Nodage field values that hide the underlying serialization used by the
+        storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
 
         Returns::
-            count (int):  number of entries in .nodes. If using one database for
-                          both leaves and nodes then returns cnt of combined
+            count (int):  number of node entries in .store.
 
         Parameters::
         """
-        return self.nodes.cnt()
-
-        #topkeys = (tuider, ntagger)
-        #items = [items for items in  store.getTopItemIter(keys=topkeys)]
-        #assert len(items) == 2
-        #assert items[0][0][0].qb64 == tuid
-        #assert items[0][1].span.num == 1
+        cnt = 0
+        for item in self.store.getTopItemIter(keys=(self.tuidqb2, NodeTagQb2)):
+            cnt += 1
+        return cnt
 
 
-    def putLeaf(self, saider, leafage):
-        """Puts leaf given by leafage into .leaves at said given by .saider
-        Put is idempotent. If leaf already exists put does not overwrite it.
+    def getNodeItemIter(self):
+        """Iterator of node items from .store. where item is (saider, nodage)
+        and nodage fields have Matter instance values
 
-        Abstract interface to .leaves storage of Leafage for each leaf indexed
-        by is said. Interface uses Matter instances for said and Leafage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Nodage for each node indexed
+        by is (tuid, node tag, said). Interface uses Matter instances for said
+        and Nodage field values that hide the underlying serialization used
+        by the storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
 
         Returns::
-            result (bool): True if leafage added to .leaves
+            iterator (tuple): of form (saider, nodage) where:
+                              saider (Noncer): of node and
+                              nodage (Nodage): with Matter instance field values
+
+        Parameters::
+
+        """
+        top = (self.tuidqb2, NodeTagQb2)
+        for keys, nodage in self.store.getTopItemIter(keys=top):
+            yield (keys[-1], nodage)  # strip of top from keys
+
+
+
+    def putLeaf(self, saider, leafage):
+        """Puts leaf given by leafage into .store at said given by .saider
+        Put is idempotent. If leaf already exists put does not overwrite it.
+
+        Abstract interface to .store storage of Leafage for each leaf indexed
+        by (tuid, leaf tag, said). Interface uses Matter instances for said and
+        Leafage field values that hide the underlying serialization used by
+        the storage.
+
+        For in memory use compact .qb2 values.
+        For archival on disk use .qb64 values.
+
+        Returns::
+            result (bool): True if leafage added to .store
                            False if entry at saider said already exists do
                                does not overwrite
 
@@ -1051,16 +1080,17 @@ class Siter:
             leafage (Leafage): instance whose field values are Matter instances
 
         """
-        return self.leaves.put(saider, leafage)
+        return self.store.put((self.tuidqb2, LeafTagQb2, saider.qb2), leafage)
 
 
     def pinLeaf(self, saider, leafage):
-        """Pins leaf given by leafage into .leaves at said given by .saider
+        """Pins leaf given by leafage into .store at said given by .saider
         Pin is not idempotent. If leaf already exists pin overwrites it.
 
-        Abstract interface to .leaves storage of Leafage for each leaf indexed
-        by is said. Interface uses Matter instances for said and Leafage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Leafage for each leaf indexed
+        by is (tuid, leaf tag, said). Interface uses Matter instances for said
+        and Leafage field values that hide the underlying serialization used
+        by the storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
@@ -1070,15 +1100,16 @@ class Siter:
             leafage (Leafage): instance whose field values are Matter instances
 
         """
-        return self.leaves.pin(saider, leafage)
+        return self.store.pin((self.tuidqb2, LeafTagQb2, saider.qb2), leafage)
 
 
     def getLeaf(self, saider):
-        """Gets leaf from .leaves at said given by saider.
+        """Gets leaf from .store at said given by saider.
 
-        Abstract interface to .leaves storage of Leafage for each leaf indexed
-        by is said. Interface uses Matter instances for said and Leafage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Leafage for each leaf indexed
+        by is (tuid, leaf tag, said). Interface uses Matter instances for said
+        and Leafage field values that hide the underlying serialization used
+        by the storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
@@ -1091,52 +1122,103 @@ class Siter:
             saider (Diger): instance encoding said of leafage
 
         """
-        return self.leaves.get(saider)
+        return self.store.get((self.tuidqb2, LeafTagQb2, saider.qb2))
 
 
-    def remLeaf(self, saider):
-        """Removes leaf from .leaves at said given by saider.
+    def get(self):
+        """Gets list of leafages from .store at said given by saider.
 
-        Abstract interface to .leaves storage of Leafage for each leaf indexed
-        by is said. Interface uses Matter instances for said and Leafage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Leafage for each leaf indexed
+        by is (tuid, leaf tag, said). Interface uses Matter instances for said
+        and Leafage field values that hide the underlying serialization used
+        by the storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
 
         Returns::
-            result (bool): True if entry at saider in .leaves found and removed
-                           False if no entry at saider in .leaves
+            leafage (Leafage|None): instance whose values are Matter instances.
+                                    None when not found
+
+        Parameters::
+
+        """
+        top = (self.tuidqb2, LeafTagQb2)
+        return [leafage for keys, leafage in self.store.getTopItemIter(keys=top)]
+
+
+    def remLeaf(self, saider):
+        """Removes leaf from .store at said given by saider.
+
+        Abstract interface to .store storage of Leafage for each leaf indexed
+        by is (tuid, leaf tag, said). Interface uses Matter instances for said
+        and Leafage field values that hide the underlying serialization used
+        by the storage.
+
+        For in memory use compact .qb2 values.
+        For archival on disk use .qb64 values.
+
+        Returns::
+            result (bool): True if entry at saider in .store found and removed
+                           False if no entry at saider in .store
 
         Parameters::
             saider (Diger): instance encoding said of leafage
 
         """
-        return self.leaves.rem(saider)
+        return self.store.rem((self.tuidqb2, LeafTagQb2, saider.qb2))
 
 
     def cntLeaf(self):
-        """Returns count of leaves in .leaves
+        """Returns count of leaves in .store
 
-        Abstract interface to .nodes storage of Nodage for each node indexed
-        by is said. Interface uses Matter instances for said and Nodage field
-        values that hide the underlying serialization used by the storage.
+        Abstract interface to .store storage of Leafage for each leaf indexed
+        by is (tuid, leaf tag, said). Interface uses Matter instances for said
+        and Leafage field values that hide the underlying serialization used
+        by the storage.
 
         For in memory use compact .qb2 values.
         For archival on disk use .qb64 values.
 
         Returns::
-            count (int):  number of entries in .leaves. If using one database for
-                          both leaves and nodes then returns cnt of combined
+            count (int):  number of leaf entries in .store.
 
         Parameters::
         """
-        return self.leaves.cnt()
+        cnt = 0
+        for item in self.store.getTopItemIter(keys=(self.tuidqb2, LeafTagQb2)):
+            cnt += 1
+        return cnt
+
+
+    def getLeafItemIter(self):
+        """Iterator of leaf items from .store. where item is (saider, leafage)
+        and leafage fields have Matter instance values
+
+        Abstract interface to .store storage of Leafage for each leaf indexed
+        by is (tuid, leaf tag, said). Interface uses Matter instances for said
+        and Leafage field values that hide the underlying serialization used
+        by the storage.
+
+        For in memory use compact .qb2 values.
+        For archival on disk use .qb64 values.
+
+        Returns::
+            iterator (tuple): of form (saider, leafage) where:
+                              saider (Noncer): of leaf and
+                              leafage (Leafage): with Matter instance field values
+
+        Parameters::
+
+        """
+        top = (self.tuidqb2, LeafTagQb2)
+        for keys, leafage in self.store.getTopItemIter(keys=top):
+            yield (keys[-1], leafage)  # strip of top from keys
 
 
     def updateNode(self, node, childer, side=False):
         """Updage node said given new child said childer at side given by right
-        remove old node entry in .nodes at old said and pin new node entry at
+        remove old node entry in .store at old said and pin new node entry at
         new said.  Values are Matter instances
 
         Raises error if unsuccessful
@@ -1160,7 +1242,7 @@ class Siter:
         kwa[side] = childer
         nodage = node.part._replace(**kwa)
         saider = self.sayNode(nodage)  # update said of node
-        self.pinNode(saider, nodage)  # update .nodes with replacement
+        self.pinNode(saider, nodage)  # update .store with replacement
         return Partage(saider, nodage)  # return new node
 
 
@@ -1205,7 +1287,7 @@ class Siter:
                         left=left.said,
                         right=right.said)
         saider = self.sayNode(nodage)  # update said of forking node
-        self.pinNode(saider, nodage)  # update .nodes with forking node
+        self.pinNode(saider, nodage)  # update .store with forking node
         return self.updateNode(node, saider, side=side)
 
 
@@ -1476,8 +1558,8 @@ class Siter:
                     Noncer then instance is leafer whose .num is leaf limb
                     Leafage then instance .part.limb is leafer whose .num is leaf limb
                     str qb64 to generate Noncer for leafer whose .num is leaf limb
-            strict (bool): False means check for presence of leaf in .leaves
-                               If not present in .leaves return False
+            strict (bool): False means check for presence of leaf in .store
+                               If not present in .store return False
                                Else traverse tree to find and delete
                            True means ignore presence and always attempt to find
                                leaf in tree to delete.
@@ -1523,7 +1605,7 @@ class Siter:
         except Exception as ex:  # problem deleting tree may be broken
             return None
 
-        if not self.remLeaf(leaf.said) and not strict:  # remove leaf from .leaves
+        if not self.remLeaf(leaf.said) and not strict:  # remove leaf from .store
             return None  # delete not clean
 
         return leaf # deleted leaf or None
