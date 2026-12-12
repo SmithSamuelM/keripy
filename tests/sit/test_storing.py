@@ -5,7 +5,8 @@ tests.sit.test_storing module
 """
 import pytest
 
-from keri.core import MtrDex, Noncer, Number, Structor, Nodage, Leafage
+from keri.core import (MtrDex, Noncer, Number, Tagger, Structor,
+                       Nodage, Leafage, Tabs)
 from keri.sit import Partage, Store
 
 
@@ -32,6 +33,9 @@ def test_store():
     tuid = '0AAKbe-QRrZVxTMgs7gVAfp1'
     tuider = Noncer(nonce=tuid)
     assert tuider.nonce == tuid
+
+    ntagger = Tagger(tag=Tabs.node)
+    ltagger = Tagger(tag=Tabs.leaf)
 
     # Make leaves
     spanner = Number(num=256)  # root
@@ -64,11 +68,11 @@ def test_store():
     node0 = Partage(said=saider, part=nodage)
 
     # setup keys
-    misskeys = (tuider, Noncer(nonce='ECHQjWDNTZw2V4pwnEOzNP_kxVW6LY2jr6t8huDu-mCY'))
-    keys0 = (tuider, node0.said)
-    keys1 = (tuider, node1.said)
-    keys2 = (tuider, leaf0.said)
-    keys3 = (tuider, leaf1.said)
+    misskeys = (tuider, ntagger, Noncer(nonce='ECHQjWDNTZw2V4pwnEOzNP_kxVW6LY2jr6t8huDu-mCY'))
+    keys0 = (tuider, ntagger, node0.said)
+    keys1 = (tuider, ntagger, node1.said)
+    keys2 = (tuider, ltagger, leaf0.said)
+    keys3 = (tuider, ltagger, leaf1.said)
 
     # node0
     assert store.put(keys0, node0.part)
@@ -155,10 +159,10 @@ def test_store():
     # missing
     assert not store.get(misskeys)
 
-    # use non Matter instances
-    keys4 = (tuid, node0.said.qb64)  # keys0 as qb64
+    # use serializations of Matter instances
+    keys4 = (tuider.qb2, ntagger.qb2, node0.said.qb2)  # keys0 as qb2
     assert store.get(keys4)
-    keys5 = (tuid, node1.said.qb64)  # keys1 as qb64
+    keys5 = (tuider.qb2, ntagger.qb2, node1.said.qb2)  # keys1 as qb2
     assert store.get(keys5)
 
     gang0 = Structor(data=node0.part).gang

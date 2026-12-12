@@ -178,10 +178,11 @@ class SuberBase():
         """
         if hasattr(keys, "encode"):  # str
             return keys.encode()
-        if isinstance(keys, memoryview):  # memoryview of bytes
+        if isinstance(keys, (memoryview, bytearray)):  # memoryview of bytes or bytearray
             return bytes(keys)  # return bytes
         elif hasattr(keys, "decode"): # bytes
             return keys
+        # assumes keys is NonStringIterable at this point
         if topive and keys[-1]:  # topive and keys is not already partial
             keys = tuple(keys) + ('',)  # cat empty str so join adds trailing sep
         return (self.sep.join(key if hasattr(key, "encode") else bytes(key).decode()
@@ -198,7 +199,7 @@ class SuberBase():
         Parameters:
             key (str|bytes|memoryview): db key.
         """
-        if isinstance(key, memoryview):  # memoryview of bytes
+        if isinstance(key, (memoryview, bytearray)):  # memoryview of bytes or bytearray
             key = bytes(key)
         if hasattr(key, "decode"):  # bytes
             key = key.decode()  # convert to str

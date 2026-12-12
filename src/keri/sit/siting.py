@@ -940,17 +940,6 @@ class Siter:
         """
         return self.nodes.put(saider, nodage)
 
-        #if saider.qb2 in self.nodes:
-            #return False  # already in .nodes
-
-        ## convert to qb2 for compact storage
-        #nodage = Nodage(span=nodage.span.qb2,
-                        #limb = nodage.limb.qb2,
-                        #left=nodage.left.qb2,
-                        #right=nodage.right.qb2)
-        #self.nodes[saider.qb2] = nodage
-        #return True
-
 
     def pinNode(self, saider, nodage):
         """Pins node given by nodage into .nodes at said given by .saider
@@ -969,13 +958,6 @@ class Siter:
 
         """
         return self.nodes.pin(saider, nodage)
-
-        # convert to qb2 for compact storage
-        #nodage = Nodage(span=nodage.span.qb2,
-                        #limb = nodage.limb.qb2,
-                        #left=nodage.left.qb2,
-                        #right=nodage.right.qb2)
-        #self.nodes[saider.qb2] = nodage
 
 
     def getNode(self, saider):
@@ -998,14 +980,6 @@ class Siter:
         """
         return self.nodes.get(saider)
 
-        #if nodage := self.nodes.get(saider.qb2):
-            ## convert to Matter instances for computation
-            #nodage = Nodage(span=Number(qb2=nodage.span),
-                            #limb=Noncer(qb2=nodage.limb),
-                            #left=Noncer(qb2=nodage.left),
-                            #right=Noncer(qb2=nodage.right))
-        #return nodage
-
 
     def remNode(self, saider):
         """Removes node from .nodes at said given by saider.
@@ -1026,13 +1000,6 @@ class Siter:
 
         """
         return self.nodes.rem(saider)
-
-        #try:
-            #del self.nodes[saider.qb2]
-        #except KeyError as ex:
-            #return False
-
-        #return True
 
 
     def cntNode(self):
@@ -1077,15 +1044,6 @@ class Siter:
         """
         return self.leaves.put(saider, leafage)
 
-        #if saider.qb2 in self.leaves:
-            #return False  # already in .leaves
-
-        ## convert to qb2 for compact storage
-        #leafage = Leafage(span=leafage.span.qb2,
-                        #limb = leafage.limb.qb2)
-        #self.leaves[saider.qb2] = leafage
-        #return True
-
 
     def pinLeaf(self, saider, leafage):
         """Pins leaf given by leafage into .leaves at said given by .saider
@@ -1104,12 +1062,6 @@ class Siter:
 
         """
         return self.leaves.pin(saider, leafage)
-
-
-        ## convert to qb2 for compact storage
-        #leafage = Leafage(span=leafage.span.qb2,
-                          #limb = leafage.limb.qb2)
-        #self.leaves[saider.qb2] = leafage
 
 
     def getLeaf(self, saider):
@@ -1132,12 +1084,6 @@ class Siter:
         """
         return self.leaves.get(saider)
 
-        #if leafage := self.leaves.get(saider.qb2):
-            ## convert to Matter instances for computation
-            #leafage = Leafage(span=Number(qb2=leafage.span),
-                              #limb=Noncer(qb2=leafage.limb))
-        #return leafage
-
 
     def remLeaf(self, saider):
         """Removes leaf from .leaves at said given by saider.
@@ -1159,12 +1105,6 @@ class Siter:
         """
         return self.leaves.rem(saider)
 
-        #try:
-            #del self.leaves[saider.qb2]
-        #except KeyError as ex:
-            #return False
-
-        #return True
 
     def cntLeaf(self):
         """Returns count of leaves in .leaves

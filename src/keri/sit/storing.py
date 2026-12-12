@@ -11,7 +11,28 @@ from collections.abc import Iterable
 from ..help import helping, NonStringIterable, isNamedtuple
 
 from keri.core.coring import Matter, Noncer
-from keri.core.structing import Structor
+from keri.core.structing import Structor, Tabs
+
+
+def tobytey(x: str|memoryview|bytes|bytearray):
+    """Converts x to bytey (bytes or bytearray) and returns. Enables a single
+    function to ensure a value is bytey
+
+    Returns::
+        xb (bytes|bytearray): convert x to bytes is not bytey and return
+
+    Parameters::
+        x (str|memoryview|bytes|bytearray): to be converted
+    """
+    if isinstance(x, memoryview):
+        return bytes(x)
+    if hasattr(x, "encode"):
+        return x.encode()
+    if isinstance(x, (bytes, bytearray)):
+        return x
+    raise TypeError(f"Incompatible type={type(x)} with bytey")
+
+
 
 
 class Store():
@@ -60,46 +81,36 @@ class Store():
 
 
 
-    def _tokey(self, keys: Matter|str|bytes|memoryview|Iterable, topive: bool=False):
-        """Converts keys to key bytes with proper separators and returns key bytes.
-        If keys is already str or bytes or memoryview then returns key bytes.
-        Else If keys is iterable (non-str) of strs or bytes then joins with
-        separator converts to key bytes and returns. When keys is iterable and
-        topive is True then enables partial key from top branch of key space given
-        by partial keys by appending separator to end of partial key
+    def _tokey(self, keys: Iterable|Matter|str|bytes|memoryview, **kwa):
+        """Converts keys to key bytes and returns key bytes.
+        keys must be either an Iterable of Matter instance, a Matter instance,
+        an Iterable of qb2 serialized Matter instances or a qb2 serialized
+        Matter instance. The resulting key bytes is a concatenation of qb2
+        serialized Matter instances.
+
 
         Returns:
-            key (bytes): each element of keys is joined by .sep. If topive then
-                last char of key is .sep
+            key (bytes): each element of keys concatenated
 
         Parameters:
-            keys (Matter|str|bytes|memoryview|Iterable[str|bytes|memoryview]): db key or
-                Iterable of (str|bytes|memoryview) to form key.
-            topive (bool): True means treat as partial key tuple from top branch of
-                key space given by partial keys. Resultant key ends in .sep
-                character.
-                False means treat as full branch in key space. Resultant key
-                does not end in .sep character.
-                When last item in keys is empty str then will treat as
-                partial ending in sep regardless of topive value
+            keys (Iterable|Matter|str|bytes|memoryview): key or
+                  Iterable of (Matter|str|bytes|memoryview) to form key.
+                  Each element of keys must be either a Matter instance or a
+                  qb2 serialization of a Matter instance
+
         """
         if isinstance(keys, NonStringIterable):
-            keys = tuple(key.qb64 if isinstance(key, Matter) else key for key in keys)
+            keys = tuple((key.qb2 if isinstance(key, Matter)
+                                    else Matter(qb2=tobytey(key)).qb2
+                                        for key in keys))
         elif isinstance(keys, Matter):
-            keys = tuple(keys.qb64)
-        if hasattr(keys, "encode"):  # str
-            return keys.encode()
-        if isinstance(keys, memoryview):  # memoryview of bytes
-            return bytes(keys)  # return bytes
-        elif hasattr(keys, "decode"): # bytes
-            return keys
-        if topive and keys[-1]:  # topive and keys is not already partial
-            keys = tuple(keys) + ('',)  # cat empty str so join adds trailing sep
-        return (self.sep.join(key if hasattr(key, "encode") else bytes(key).decode()
-                              for key in keys).encode())  # bytes(key) converts memoryview
+            keys = (keys.qb2, )  # make tuple
+        else:  # could be serialized Matter instance so des and re-ser to verify
+            keys = (Matter(qb2=tobytey(keys)).qb2,)  # make tuple
+        return (b''.join(key for key in keys))  # concatenate keys
 
 
-    def _tokeys(self, key: str|bytes|memoryview):
+    def _tokeys(self, key: str|bytes|memoryview|bytearray):
         """Converts key bytes to keys tuple of strs by decoding and then splitting
         at separator .sep.
 
@@ -107,14 +118,18 @@ class Store():
             keys (tuple[str]): makes tuple by splitting key at sep
 
         Parameters:
-            key (str|bytes|memoryview): db key.
+            key (str|bytes|memoryview|bytearray): db key.
         """
         if isinstance(key, memoryview):  # memoryview of bytes
             key = bytes(key)
-        if hasattr(key, "decode"):  # bytes
-            key = key.decode()  # convert to str
-        keys = tuple(key.split(self.sep))
-        return tuple(Noncer(nonce=key) for key in keys)
+        if hasattr(key, "encode"):  # str
+            key = key.encode()  # convert to bytes
+        key = bytearray(key)  # make copy so can strip
+        keys = list()
+        while key:
+            keys.append(Matter(qb64b=key, strip=True))
+
+        return keys
 
 
     def _ser(self, val: NamedTuple):
