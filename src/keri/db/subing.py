@@ -1042,7 +1042,7 @@ class StructSuberBase(SuberBase):
         if isinstance(keys, NonStringIterable):
             keys = tuple(key.qb64 if isinstance(key, Matter) else key for key in keys)
         elif isinstance(keys, Matter):
-            keys = tuple(keys.qb64)
+            keys = (keys.qb64, )
         return super()._tokey(keys=keys, topive=topive)
 
 
@@ -1057,7 +1057,7 @@ class StructSuberBase(SuberBase):
             key (str|bytes|memoryview): db key.
         """
         keys = super()._tokeys(key=key)
-        return tuple(Noncer(nonce=key) for key in keys)
+        return tuple(Matter(qb64b=key) for key in keys)
 
 
     def _ser(self, val: NamedTuple):
